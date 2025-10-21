@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎥 Видеозапись</title>
+</head>
+<body style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; gap:15px; font-family:sans-serif;">
+<h2>Снимай видео прямо здесь</h2>
+
+<video id="preview" autoplay playsinline style="width:90%; max-width:400px; border:1px solid #ccc;"></video>
+
+<div style="display:flex; gap:10px;">
+  <button id="startBtn" style="padding:10px 20px; font-size:16px;">Начать запись</button>
+  <button id="stopBtn" style="padding:10px 20px; font-size:16px;">Остановить запись</button>
+</div>
+
+<script>
+let stream, recorder, chunks = [];
+const preview = document.getElementById('preview');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+
+startBtn.onclick = async () => {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    preview.srcObject = stream;
+    recorder = new MediaRecorder(stream);
+    chunks = [];
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.start();
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+  } catch (err) {
+    alert("Ошибка доступа к камере: " + err);
+  }
+};
+
+stopBtn.onclick = () => {
+  recorder.stop();
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const win = window.open();
+    win.document.write('<video controls autoplay style="width:100%; max-width:400px;" src="'+url+'"></video>');
+    stream.getTracks().forEach(track => track.stop());
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+  };
+  stopBtn.disabled = true;
+};
+stopBtn.disabled = true;
+</script>
+</body>
+</html>
